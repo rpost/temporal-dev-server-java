@@ -1,5 +1,7 @@
 plugins {
     id 'java'
+    id 'maven-publish'
+    id 'org.jreleaser' version '1.21.0'
     id "de.undercouch.download" version "5.6.0"
 }
 
@@ -23,6 +25,11 @@ dependencies {
 
     testImplementation 'org.slf4j:slf4j-simple:2.0.0-alpha5'
     testImplementation 'org.slf4j:slf4j-jdk-platform-logging:2.0.0-alpha5'
+}
+
+java {
+    withJavadocJar()
+    withSourcesJar()
 }
 
 test {
@@ -73,4 +80,81 @@ tasks.named("processResources") {
             "extractCliBinaries",
             "generateVersionFile"
     )
+}
+
+tasks.named("sourcesJar") {
+    mustRunAfter(
+            "extractCliBinaries",
+            "generateVersionFile"
+    )
+}
+
+publishing {
+    publications {
+        maven(MavenPublication) {
+            groupId = 'io.github.rpost'
+            artifactId = 'temporal-dev-server-java'
+
+            from components.java
+
+            pom {
+                name = 'Temporal dev-server Java wrapper'
+                description = 'Temporal dev-server Java wrapper'
+                url = 'http://github.com/rpost/temporal-dev-server-java'
+                licenses {
+                    license {
+                        name = 'Apache-2.0'
+                        url = 'https://spdx.org/licenses/Apache-2.0.html'
+                    }
+                }
+                developers {
+                    developer {
+                        id = 'rpost'
+                        name = 'Radek Postołowicz'
+                    }
+                }
+                scm {
+                    connection = 'scm:git:https://github.com/rpost/temporal-dev-server-java.git'
+                    developerConnection = 'scm:git:ssh://github.com/rpost/temporal-dev-server-java.git'
+                    url = 'http://github.com/rpost/temporal-dev-server-java'
+                }
+            }
+        }
+    }
+
+    repositories {
+        maven {
+            url = layout.buildDirectory.dir('staging-deploy')
+        }
+    }
+}
+
+jreleaser {
+    signing {
+        active = 'ALWAYS'
+        armored = true
+        mode = 'COMMAND'
+    }
+    deploy {
+        maven {
+            mavenCentral {
+                'release-deploy' {
+                    active = 'RELEASE'
+                    url = 'https://central.sonatype.com/api/v1/publisher'
+                    stagingRepository('build/staging-deploy')
+                }
+            }
+            nexus2 {
+                'snapshot-deploy' {
+                    active = 'SNAPSHOT'
+                    snapshotUrl = 'https://central.sonatype.com/repository/maven-snapshots/'
+                    applyMavenCentralRules = true
+                    snapshotSupported = true
+                    closeRepository = true
+                    releaseRepository = true
+                    stagingRepository('build/staging-deploy')
+                }
+            }
+        }
+    }
 }
