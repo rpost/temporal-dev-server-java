@@ -1,1 +1,8 @@
 rootProject.name = 'temporal-dev-server-java'
+
+include 'temporal-cli:linux-amd64'
+include 'temporal-cli:linux-arm64'
+include 'temporal-cli:windows-amd64'
+include 'temporal-cli:windows-arm64'
+include 'temporal-cli:darwin-amd64'
+include 'temporal-cli:darwin-arm64'
